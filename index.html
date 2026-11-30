@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Panel privado del Observatorio Financiero para explorar noticias, sentimiento y señales por mercado o activo.">
+  <meta name="theme-color" content="#0a1119">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+  <title>Investor Sentiment | Observatorio Financiero</title>
+</head>
+<body>
+  <a class="skip-link" href="#principal">Ir al contenido</a>
+  <aside class="sidebar">
+    <div class="institution"><img src="./javeriana-cali.png" alt="Pontificia Universidad Javeriana Cali"></div>
+    <a class="brand" href="#panel" aria-label="Observatorio Financiero, ir al panel">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>Observatorio <small>FINANCIERO</small></span>
+    </a>
+    <nav aria-label="Secciones del panel">
+      <p class="nav-label">MONITOREO</p>
+      <a class="nav-item" href="#panel" aria-current="location"><i class="icon grid-icon" aria-hidden="true"></i>Panel</a>
+      <a class="nav-item" href="#senales"><i class="icon signal-icon" aria-hidden="true"></i>Señales</a>
+      <a class="nav-item" href="#noticias"><i class="icon news-icon" aria-hidden="true"></i>Noticias</a>
+      <button class="nav-item" type="button" data-open="metodologia"><i class="icon info-icon" aria-hidden="true">i</i>Metodología</button>
+    </nav>
+    <div class="sidebar-status">
+      <div><span class="status-dot" aria-hidden="true"></span>Modo demostración</div>
+      <p>Sin fuente en vivo conectada</p>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumbs"><span>Observatorio Financiero</span><i aria-hidden="true"></i><strong>Mercados</strong></div>
+      <span class="privacy"><i class="icon lock-icon" aria-hidden="true"></i>Acceso privado</span>
+    </header>
+
+    <main id="principal">
+      <section id="panel" aria-labelledby="titulo">
+        <div class="hero">
+          <div>
+            <h1 id="titulo">Investor Sentiment</h1>
+            <p>Noticias financieras, sentimiento agregado y señales por activo.</p>
+          </div>
+          <div class="demo-meta">
+            <span class="demo-badge"><span class="status-dot" aria-hidden="true"></span>Datos de demostración</span>
+            <time id="demo-cutoff" datetime="2026-11-26">Corte simulado · 26 nov 2026</time>
+          </div>
+        </div>
+
+        <form class="filters" id="filters" aria-label="Filtros del panel">
+          <div class="filter-field"><label for="market">Mercado</label><select id="market" name="mercado"></select></div>
+          <div class="filter-field"><label for="asset">Activo</label><select id="asset" name="activo"></select></div>
+          <div class="filter-field"><label for="period">Periodo al corte</label>
+            <select id="period" name="periodo"><option value="7">7 días</option><option value="14" selected>14 días</option><option value="30">30 días</option></select>
+          </div>
+          <div class="filter-field"><label for="tone">Tono de la noticia</label>
+            <select id="tone" name="tono"><option value="">Todos los tonos</option><option value="positive">Positivo</option><option value="neutral">Neutral</option><option value="negative">Negativo</option></select>
+          </div>
+          <button class="reset-button" type="reset"><span aria-hidden="true">↻</span> Restablecer</button>
+        </form>
+        <p id="filter-status" class="sr-only" aria-live="polite"></p>
+
+        <div class="metrics" aria-label="Indicadores de la selección">
+          <article class="panel metric metric-index">
+            <div class="metric-head"><h2>Índice de sentimiento</h2><span class="metric-icon" aria-hidden="true">∿</span></div>
+            <div class="metric-value" id="metric-index">—</div>
+            <p class="metric-note" id="metric-delta"></p>
+          </article>
+          <article class="panel metric">
+            <div class="metric-head"><h2>Noticias en el periodo</h2><span class="metric-icon" aria-hidden="true"><i class="icon news-icon"></i></span></div>
+            <div class="metric-value" id="metric-count">—</div>
+            <p class="metric-note" id="metric-coverage"></p>
+          </article>
+          <article class="panel metric">
+            <div class="metric-head"><h2>Noticias positivas</h2><span class="metric-icon" aria-hidden="true"><i class="icon arrow-icon"></i></span></div>
+            <div class="metric-value" id="metric-positive">—</div>
+            <p class="metric-note" id="metric-positive-count"></p>
+          </article>
+          <article class="panel metric">
+            <div class="metric-head"><h2>Activos con señal</h2><span class="metric-icon" aria-hidden="true"><i class="icon signal-icon"></i></span></div>
+            <div class="metric-value" id="metric-signals">—</div>
+            <p class="metric-note" id="metric-signals-count"></p>
+          </article>
+        </div>
+
+        <div class="chart-grid">
+          <article class="panel chart-panel" aria-labelledby="trend-heading">
+            <header class="panel-header">
+              <div><h2 id="trend-heading">Evolución del sentimiento</h2><p>Índice entre −100 y +100</p></div>
+              <button class="subtle-button" type="button" data-open="serie">Ver datos</button>
+            </header>
+            <div class="chart" id="chart">
+              <canvas id="trend" aria-hidden="true"></canvas>
+              <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+              <div class="chart-empty" id="chart-empty" hidden>Sin noticias para graficar.</div>
+            </div>
+            <div class="chart-footer"><span><i class="line-sample" aria-hidden="true"></i>Índice de sentimiento</span><span id="chart-frequency"></span></div>
+          </article>
+
+          <article class="panel distribution-panel" aria-labelledby="distribution-heading">
+            <header class="panel-header">
+              <div><h2 id="distribution-heading">Distribución por tono</h2><p>Proporción de noticias en el periodo</p></div>
+            </header>
+            <div class="distribution-body">
+              <div class="donut" id="donut" aria-hidden="true">
+                <div class="donut-center"><strong id="donut-count">—</strong><span>noticias</span></div>
+              </div>
+              <div class="legend" aria-label="Distribución por tono">
+                <div><span class="tone-dot positive"></span><span>Positivas</span><strong id="distribution-positive">—</strong></div>
+                <div><span class="tone-dot neutral"></span><span>Neutrales</span><strong id="distribution-neutral">—</strong></div>
+                <div><span class="tone-dot negative"></span><span>Negativas</span><strong id="distribution-negative">—</strong></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <div class="detail-grid">
+        <section class="panel signals-panel" id="senales" aria-labelledby="signals-heading">
+          <header class="panel-header">
+            <div><h2 id="signals-heading">Señales por activo</h2><p id="signals-instruction">Selecciona un activo para filtrar el panel.</p></div>
+            <div class="segmented-control" id="signal-group" role="group" aria-label="Agrupar señales por">
+              <button type="button" data-group="asset" aria-pressed="true">Activo</button>
+              <button type="button" data-group="market" aria-pressed="false">Mercado</button>
+            </div>
+          </header>
+          <div class="signal-table-wrap" tabindex="0" role="region" aria-labelledby="signals-heading">
+            <table>
+              <thead><tr><th scope="col" id="signal-dimension">Activo</th><th scope="col" class="numeric">Índice</th><th scope="col" class="numeric">Noticias</th><th scope="col">Señal</th></tr></thead>
+              <tbody id="signal-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel news-panel" id="noticias" aria-labelledby="news-heading">
+          <header class="panel-header">
+            <div><h2 id="news-heading">Noticias simuladas</h2><p id="news-count"></p></div>
+            <button class="subtle-button news-clear" id="close-search" type="button" hidden>Limpiar búsqueda</button>
+          </header>
+          <div class="news-search">
+            <i class="icon search-icon" aria-hidden="true"></i>
+            <label for="search" class="sr-only">Buscar en las noticias filtradas</label>
+            <input id="search" type="search" placeholder="Buscar en las noticias…" autocomplete="off">
+          </div>
+          <div id="news-list" class="news-list"></div>
+          <div id="news-pagination" class="news-pagination" hidden>
+            <button class="subtle-button" id="news-prev" type="button" aria-label="Página anterior de noticias">‹</button>
+            <span id="news-page" aria-live="polite"></span>
+            <button class="subtle-button" id="news-next" type="button" aria-label="Página siguiente de noticias">›</button>
+          </div>
+        </section>
+      </div>
+      <footer class="page-footer"><span>Observatorio Financiero</span><span>Datos simulados para exploración del prototipo.</span></footer>
+    </main>
+  </div>
+
+  <dialog id="metodologia" aria-labelledby="method-heading">
+    <header class="dialog-header"><h2 id="method-heading">Metodología</h2><button class="icon-button" data-close type="button" aria-label="Cerrar metodología">×</button></header>
+    <div class="dialog-content">
+      <p class="demo-notice">Los titulares, resúmenes y puntajes son ficticios. Cada noticia se asignó a un solo activo y a un solo mercado.</p>
+      <dl class="method-list">
+        <div><dt>Tono de cada noticia</dt><dd>El puntaje ilustrativo va de −100 a +100. Es positivo desde +20, negativo desde −20 y neutral entre ambos umbrales.</dd></div>
+        <div><dt>Índice de sentimiento</dt><dd>Media aritmética sin ponderación de los puntajes de las noticias filtradas. La variación compara con el periodo inmediatamente anterior, de igual duración y con los mismos filtros. Los cálculos usan el índice sin redondear.</dd></div>
+        <div><dt>Señales por activo y mercado</dt><dd>Se requieren al menos tres noticias del activo o mercado. La señal es positiva con índice ≥ +20, negativa con índice ≤ −20 y neutral entre ambos umbrales. El filtro de tono también modifica la muestra que se usa para las señales.</dd></div>
+        <div><dt>Evolución y distribución</dt><dd>La serie muestra medias diarias en 7 y 14 días, y medias de bloques de 3 días en 30 días. Los periodos sin noticias quedan como huecos. Los pesos de la distribución se calculan sobre las noticias filtradas. La búsqueda de texto se aplica solo a la lista de noticias.</dd></div>
+      </dl>
+    </div>
+  </dialog>
+
+  <dialog id="serie" aria-labelledby="series-heading">
+    <header class="dialog-header"><h2 id="series-heading">Datos de la serie</h2><button class="icon-button" data-close type="button" aria-label="Cerrar datos de la serie">×</button></header>
+    <div class="dialog-content">
+      <p id="series-scope" class="muted"></p>
+      <table class="series-table">
+        <thead><tr><th scope="col">Fecha simulada</th><th scope="col" class="numeric">Índice</th><th scope="col" class="numeric">Noticias</th></tr></thead>
+        <tbody id="series-rows"></tbody>
+      </table>
+    </div>
+  </dialog>
+
+  <dialog id="articulo" aria-labelledby="article-heading">
+    <header class="dialog-header"><span class="demo-badge"><span class="status-dot" aria-hidden="true"></span>Noticia simulada</span><button class="icon-button" data-close type="button" aria-label="Cerrar noticia">×</button></header>
+    <div class="dialog-content article-content">
+      <p id="article-meta" class="muted"></p>
+      <h2 id="article-heading"></h2>
+      <p id="article-summary"></p>
+      <div class="article-score"><span id="article-tone"></span><span id="article-score"></span></div>
+    </div>
+  </dialog>
+</body>
+</html>
